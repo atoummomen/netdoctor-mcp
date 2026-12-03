@@ -296,3 +296,9 @@ def split_nmcli(line):
     if escaped:
         current.append("\\")
     return [*fields, "".join(current)]
+
+
+def _wifi_interfaces(proc):
+    interfaces = {line.partition(":")[0].strip() for line in proc.splitlines()[2:] if ":" in line}
+    interfaces.update(path.parent.name for path in _SYS_NET.glob("*/phy80211"))
+    return sorted(interfaces)
