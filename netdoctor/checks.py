@@ -48,7 +48,10 @@ def _route_to(ip):
 def parse_ping(text):
     loss = re.search(r"([\d.]+)% packet loss", text)
     rtt = re.search(r"= ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms", text)
+    tx = re.search(r"(\d+) packets transmitted, (\d+) (?:packets )?received", text)
     return {
+        "sent": int(tx.group(1)) if tx else None,
+        "received": int(tx.group(2)) if tx else None,
         "loss_pct": float(loss.group(1)) if loss else None,
         "rtt_min_ms": float(rtt.group(1)) if rtt else None,
         "rtt_avg_ms": float(rtt.group(2)) if rtt else None,
