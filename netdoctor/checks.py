@@ -110,13 +110,18 @@ def _query_a(server, name, timeout=3):
     start = time.monotonic()
     try:
         response = dns.query.udp(
-            query, server, port=53, timeout=timeout, ignore_unexpected=False,
+            query, server, port=53, timeout=timeout, ignore_unexpected=False, raise_on_truncation=True,
         )
         # Even error responses must echo the question to count as this lookup.
         if response.question != query.question:
             return {"error": "DNS reply does not match the question"}
         rcode = response.rcode()
         answer = response.resolve_chaining().answer
+    except dns.message.Truncated as exc:
+        response = exc.message()
+        if not query.is_response(response) or response.question != query.question:
+            return {"error": "truncated DNS reply does not match the query"}
+        return {"error": "truncated DNS reply (TCP fallback unavailable)"}
     except dns.exception.Timeout:
         return {"error": "DNS query timed out"}
     except dns.query.UnexpectedSource:
