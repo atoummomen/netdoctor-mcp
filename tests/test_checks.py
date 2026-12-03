@@ -30,3 +30,13 @@ def test_ping_distinguishes_permission_error_from_loss(monkeypatch):
     assert no_replies["loss_pct"] == 100
     assert no_replies["received"] == 0
     assert "error" not in no_replies
+
+
+def test_ping_missing_binary(monkeypatch):
+    def missing(*args, **kwargs):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(checks, "_command", missing)
+    result = checks._ping_one("public", "1.1.1.1", 1)
+    assert "FileNotFoundError" in result["error"]
+    assert "loss_pct" not in result
