@@ -305,3 +305,31 @@ def test_split_nmcli_escapes():
     assert checks.split_nmcli(r"yes:my\:ssid\\:270 Mbit/s:55:40") == [
         "yes", "my:ssid\\", "270 Mbit/s", "55", "40",
     ]
+
+
+def test_wifi_prefers_associated_interface_and_keeps_rates_distinct(monkeypatch):
+    def output(args):
+        if args == ["iw", "dev", "wlan0", "link"]:
+            return "Not connected.\n"
+        if args == ["iw", "dev", "wlp4s0", "link"]:
+            return "Connected to 02:00:00:00:00:01 (on wlp4s0)\n"
+        if args == ["iw", "dev", "wlp4s0", "station", "get", "02:00:00:00:00:01"]:
+            return IW
+        assert args[0] == "nmcli"
+        assert args[-4:] == ["ifname", "wlp4s0", "--rescan", "no"]
+        return "no:Other AP:100 Mbit/s:72:36\nyes:Test AP:270 Mbit/s:82:40\n"
+
+    monkeypatch.setattr(checks, "_wifi_interfaces", lambda text: ["wlan0", "wlp4s0"])
+    monkeypatch.setattr(checks, "_read_text", lambda path: PROC)
+    monkeypatch.setattr(checks, "_optional_output", output)
+    result = checks.wifi_status()
+    assert result["available"]
+    assert result["interface"] == "wlp4s0"
+    assert result["ssid"] == "Test AP"
+    assert result["ap_max_rate"] == "270 Mbit/s"
+    assert result["tx_bitrate"] == 866.7
+    assert result["signal_dbm"] == -40
+    assert result["signal_pct"] == 82
+    assert result["tx_retry_discards"] == 11
+    assert result["tx_retries"] == 12
+    assert "link_speed" not in result
