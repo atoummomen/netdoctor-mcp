@@ -78,3 +78,17 @@ def test_same_gateway_on_same_interface_is_pinged_once(monkeypatch):
     monkeypatch.setattr(checks, "_ping_one", lambda label, ip, count, dev: {"target": label, "ip": ip})
     result = asyncio.run(checks.ping_hosts())
     assert [entry["ip"] for entry in result["results"] if entry["target"] == "gateway"] == ["192.0.2.1"]
+
+
+def test_ping_routes_fail_without_suppressing_public_probes(monkeypatch):
+    def command(args, **kwargs):
+        if args[0] == "ip":
+            raise FileNotFoundError("ip")
+        return subprocess.CompletedProcess(args, 0, PING, "")
+
+    monkeypatch.setattr(checks, "_command", command)
+    result = asyncio.run(checks.ping_hosts())
+    assert not result["gateway_found"]
+    assert len(result["results"]) == 3
+    assert all("FileNotFoundError" in entry["route"]["error"] for entry in result["results"])
+    assert all(entry["loss_pct"] == 0 for entry in result["results"])
