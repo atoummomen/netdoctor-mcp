@@ -137,5 +137,12 @@ def _query_a(server, name, timeout=3):
 
 def _system_resolve(name):
     start = time.monotonic()
-    infos = socket.getaddrinfo(name, None, socket.AF_INET)
+    try:
+        infos = socket.getaddrinfo(name, None, socket.AF_INET)
+    except socket.gaierror as exc:
+        if exc.errno in (socket.EAI_NONAME, getattr(socket, "EAI_NODATA", None)):
+            return {"ips": [], "status": "unresolved", "ms": _elapsed_ms(start)}
+        return {"error": str(exc)}
+    except OSError as exc:
+        return {"error": str(exc)}
     return {"ips": sorted({i[4][0] for i in infos}), "status": "resolved", "ms": _elapsed_ms(start)}
