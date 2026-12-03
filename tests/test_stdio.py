@@ -45,4 +45,13 @@ def test_stdio_roundtrip():
                 assert all(entry["sent"] == 10 and entry["loss_pct"] == 0 for entry in ping["results"])
                 assert ping["results"][1]["route"] == {"interface": "eth0", "gateway": "192.0.2.1"}
 
+                dns = await call("dns_compare", {"domain": "example.com.", "query_public": True})
+                assert dns["public_queried"]
+                assert set(dns["resolvers"]) == {"system", "cloudflare", "google", "quad9"}
+                assert dns["notes"] == ["All resolvers returned identical IPv4 address sets"]
+
+                private = await call("dns_compare", {"domain": "printer"})
+                assert not private["public_queried"]
+                assert set(private["resolvers"]) == {"system"}
+
     anyio.run(go)
