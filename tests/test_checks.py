@@ -172,3 +172,7 @@ def test_dns_reports_truncation_in_a_matching_response(monkeypatch):
 ])
 def test_bad_hostnames(bad):
     assert not checks.valid_hostname(bad)
+
+
+def test_system_timeout():
+    assert "timed out" in asyncio.run(checks._system_lookup("example.com", timeout=0))["error"]
