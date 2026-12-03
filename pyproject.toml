@@ -4,3 +4,6 @@ version = "0.1.0"
 description = "Lightweight read-only Linux network diagnostics MCP server"
 requires-python = ">=3.10"
 dependencies = ["mcp>=2,<3", "dnspython>=2.7,<3"]
+
+[project.optional-dependencies]
+test = ["pytest"]
