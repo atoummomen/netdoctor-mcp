@@ -12,3 +12,11 @@ def _command(args, timeout=15):
         args, capture_output=True, text=True, errors="replace", timeout=timeout,
         env={**os.environ, "LC_ALL": "C"},
     )
+
+
+def _optional_output(args):
+    try:
+        result = _command(args)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout if result.returncode == 0 else ""
