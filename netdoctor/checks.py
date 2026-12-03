@@ -1,5 +1,6 @@
 """Read-only Linux network checks."""
 
+import asyncio
 import ipaddress
 import json
 import os
@@ -74,3 +75,11 @@ def _ping_one(label, ip, count, interface=None):
     if proc.returncode not in (0, 1) or stats["loss_pct"] is None:
         return {**result, "error": (proc.stderr.strip() or "ping failed")[:200]}
     return {**result, **stats}
+
+
+async def ping_hosts(count=4):
+    count = max(1, min(int(count), 10))
+    results = await asyncio.gather(
+        *(asyncio.to_thread(_ping_one, "public", ip, count) for ip in PUBLIC_DNS.values())
+    )
+    return {"gateway_found": False, "results": results}
