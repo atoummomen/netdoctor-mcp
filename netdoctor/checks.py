@@ -8,6 +8,10 @@ import re
 import subprocess
 import time
 
+import dns.message
+import dns.query
+import dns.rcode
+
 
 PUBLIC_DNS = {"cloudflare": "1.1.1.1", "google": "8.8.8.8", "quad9": "9.9.9.9"}
 
@@ -97,3 +101,13 @@ async def ping_hosts(count=4):
 
 def _elapsed_ms(start):
     return round((time.monotonic() - start) * 1000, 1)
+
+
+def _query_a(server, name, timeout=3):
+    query = dns.message.make_query(name, "A")
+    start = time.monotonic()
+    response = dns.query.udp(query, server, port=53, timeout=timeout)
+    rcode = response.rcode()
+    answer = response.resolve_chaining().answer
+    ips = sorted({record.address for record in answer}) if answer and rcode == dns.rcode.NOERROR else []
+    return {"ips": ips, "rcode": rcode, "ms": _elapsed_ms(start)}
