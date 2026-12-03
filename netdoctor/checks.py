@@ -302,3 +302,20 @@ def _wifi_interfaces(proc):
     interfaces = {line.partition(":")[0].strip() for line in proc.splitlines()[2:] if ":" in line}
     interfaces.update(path.parent.name for path in _SYS_NET.glob("*/phy80211"))
     return sorted(interfaces)
+
+
+def _active_ap(iface):
+    output = _optional_output(
+        ["nmcli", "-t", "-f", "ACTIVE,SSID,RATE,SIGNAL,CHAN", "dev", "wifi", "list",
+         "ifname", iface, "--rescan", "no"]
+    )
+    for line in output.splitlines():
+        fields = split_nmcli(line)
+        if len(fields) != 5 or fields[0] != "yes":
+            continue
+        _, ssid, rate, signal, channel = fields
+        result = {"ssid": ssid, "ap_max_rate": rate, "channel": channel}
+        if signal.isdecimal():
+            result["signal_pct"] = int(signal)
+        return result
+    return {}
