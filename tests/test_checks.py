@@ -185,3 +185,20 @@ def test_public_names_not_flagged_private():
 def test_dns_rejects_bad_domain():
     with pytest.raises(ValueError, match="Enter a DNS hostname"):
         asyncio.run(checks.dns_compare("bad domain"))
+
+
+@pytest.mark.parametrize("domain", ["example.com", "example.com.", "printer"])
+def test_dns_public_queries_require_opt_in(monkeypatch, domain):
+    def system(name):
+        assert name == domain
+        return {"ips": ["192.0.2.1"]}
+
+    def public(*args):
+        pytest.fail("DNS name was forwarded without opt-in")
+
+    monkeypatch.setattr(checks, "_system_resolve", system)
+    monkeypatch.setattr(checks, "_query_a", public)
+    result = asyncio.run(checks.dns_compare(domain))
+    assert not result["public_queried"]
+    assert list(result["resolvers"]) == ["system"]
+    assert any("Public DNS queries skipped" in note for note in result["notes"])
