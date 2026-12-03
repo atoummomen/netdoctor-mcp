@@ -269,6 +269,8 @@ def parse_iw(text):
         ("signal_dbm", r"^\s*signal:[ \t]+(-?\d+)[ \t]+(?:\[[^\n\]]*\][ \t]+)?dBm\b"),
         ("tx_bitrate", r"^\s*tx bitrate:\s+(\d+(?:\.\d+)?) MBit/s"),
         ("rx_bitrate", r"^\s*rx bitrate:\s+(\d+(?:\.\d+)?) MBit/s"),
+        ("tx_retries", r"^\s*tx retries:\s+(\d+)"),
+        ("tx_failed", r"^\s*tx failed:\s+(\d+)"),
     ):
         match = re.search(pattern, text, re.MULTILINE)
         if match:
