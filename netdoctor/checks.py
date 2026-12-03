@@ -89,4 +89,6 @@ async def ping_hosts(count=4):
     results = await asyncio.gather(
         *(asyncio.to_thread(_ping_one, label, ip, count, dev) for label, ip, dev in targets)
     )
+    for result, route in zip(results[len(gateways):], routes):
+        result["route"] = route
     return {"gateway_found": bool(gateways), "results": results}
