@@ -7,3 +7,4 @@ Read-only Linux network diagnostics over MCP stdio. The server runs as your user
 | Tool | What it reports |
 |---|---|
 | `ping_hosts(count=4)` | ICMP loss and min/avg/max RTT for 1.1.1.1, 8.8.8.8, 9.9.9.9, and the distinct IPv4 gateways selected by the kernel for those probes. Counts are clamped to 1–10. Each public result includes its route or a route lookup error. A successful route without a separate gateway has `gateway: null`. ICMP loss alone cannot establish whether a service is down. |
+| `dns_compare(domain="example.com", query_public=false)` | The OS IPv4 name lookup by default. Set `query_public=true` to send the exact hostname to Cloudflare, Google, and Quad9 over UDP/53 and compare all successful IPv4 answer sets. The OS may use its hosts file, cache, or search domains. Use a trailing dot for an absolute DNS name. Different answers can be normal for CDNs and split DNS. |
