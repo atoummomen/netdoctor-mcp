@@ -30,3 +30,9 @@ Claude Code can launch the server with this command.
 ```bash
 claude mcp add netdoctor -- /path/to/netdoctor-mcp/.venv/bin/python -m netdoctor.server
 ```
+
+For other stdio clients that use an `mcpServers` configuration, set the same absolute interpreter path.
+
+```json
+{"mcpServers": {"netdoctor": {"command": "/path/to/netdoctor-mcp/.venv/bin/python", "args": ["-m", "netdoctor.server"]}}}
+```
