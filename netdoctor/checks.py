@@ -153,4 +153,11 @@ def _system_resolve(name):
 
 
 def valid_hostname(name):
-    return bool(_HOST_RE.fullmatch(name.removesuffix(".")))
+    name = name.removesuffix(".")
+    if not _HOST_RE.fullmatch(name) or all(char in "0123456789." for char in name):
+        return False
+    try:
+        socket.inet_aton(name)
+    except OSError:
+        return True
+    return False
