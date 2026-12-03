@@ -161,3 +161,11 @@ def valid_hostname(name):
     except OSError:
         return True
     return False
+
+
+async def _system_lookup(name, timeout=6):
+    # The libc lookup may keep running in its worker after this deadline.
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_system_resolve, name), timeout)
+    except asyncio.TimeoutError:
+        return {"error": "system name lookup timed out"}
