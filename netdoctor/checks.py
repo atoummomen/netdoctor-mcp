@@ -65,7 +65,10 @@ def _ping_one(label, ip, count, interface=None):
     if interface:
         args += ["-I", interface]
         result["interface"] = interface
-    proc = _command([*args, ip], timeout=count * 3 + 5)
+    try:
+        proc = _command([*args, ip], timeout=count * 3 + 5)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {**result, "error": f"ping could not complete: {type(exc).__name__}"}
 
     stats = parse_ping(proc.stdout)
     if proc.returncode not in (0, 1) or stats["loss_pct"] is None:
