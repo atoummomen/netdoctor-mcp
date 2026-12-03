@@ -333,3 +333,18 @@ def test_wifi_prefers_associated_interface_and_keeps_rates_distinct(monkeypatch)
     assert result["tx_retry_discards"] == 11
     assert result["tx_retries"] == 12
     assert "link_speed" not in result
+
+
+def test_wifi_malformed_optional_signal_preserves_other_fields(monkeypatch):
+    monkeypatch.setattr(checks, "_read_text", lambda path: PROC)
+    monkeypatch.setattr(checks, "_wifi_interfaces", lambda text: ["wlp4s0"])
+    monkeypatch.setattr(
+        checks, "_optional_output",
+        lambda args: "yes:Test AP:270 Mbit/s:unknown:40" if args[0] == "nmcli" else "",
+    )
+    result = checks.wifi_status()
+    assert result["ssid"] == "Test AP"
+    assert "signal_pct" not in result
+    assert "signal_dbm" not in result
+    assert result["connection_source"] == "nmcli"
+    assert result["tx_retry_discards"] == 11
