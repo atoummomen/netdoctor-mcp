@@ -57,4 +57,8 @@ def test_stdio_roundtrip():
                 wifi = await call("wifi_status", {})
                 assert wifi == {"available": False, "error": "no wireless interface found"}
 
+                invalid = await session.call_tool("dns_compare", {"domain": "bad domain"})
+                assert invalid.is_error
+                assert "Enter a DNS hostname" in invalid.content[0].text
+
     anyio.run(go)
