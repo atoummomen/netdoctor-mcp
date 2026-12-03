@@ -235,3 +235,35 @@ def test_dns_distinguishes_negative_lookup_from_failures(monkeypatch):
         "google returned NOERROR with no A records",
         "quad9 failed: DNS query timed out",
     ]
+
+
+@pytest.mark.parametrize(("public_sets", "expected"), [
+    (
+        [["192.0.2.1"], ["192.0.2.2"], ["192.0.2.1", "192.0.2.2"]],
+        "IPv4 answers differ: cloudflare, google have partial overlap with the other resolvers.",
+    ),
+    (
+        [["192.0.2.1"], ["192.0.2.1", "192.0.2.3"], ["192.0.2.1", "192.0.2.2"]],
+        "IPv4 answers differ: cloudflare, google have partial overlap with the other resolvers.",
+    ),
+    (
+        [["192.0.2.9"]] * 3,
+        "IPv4 answers differ: system have no IP in common with the other resolvers.",
+    ),
+    (
+        [["192.0.2.1", "192.0.2.2"]] * 3,
+        "identical IPv4 address sets",
+    ),
+])
+def test_dns_compare_checks_all_resolvers(monkeypatch, public_sets, expected):
+    answers = dict(zip(checks.PUBLIC_DNS.values(), public_sets))
+
+    def public(endpoint, name):
+        assert name == "example.com."
+        return {"ips": answers[endpoint], "rcode": dns.rcode.NOERROR}
+
+    monkeypatch.setattr(checks, "_system_resolve", lambda name: {"ips": ["192.0.2.1", "192.0.2.2"]})
+    monkeypatch.setattr(checks, "_query_a", public)
+    result = asyncio.run(checks.dns_compare("example.com", query_public=True))
+    assert result["public_queried"]
+    assert any(expected in note for note in result["notes"])
