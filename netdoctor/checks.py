@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import time
 
 
 PUBLIC_DNS = {"cloudflare": "1.1.1.1", "google": "8.8.8.8", "quad9": "9.9.9.9"}
@@ -92,3 +93,7 @@ async def ping_hosts(count=4):
     for result, route in zip(results[len(gateways):], routes):
         result["route"] = route
     return {"gateway_found": bool(gateways), "results": results}
+
+
+def _elapsed_ms(start):
+    return round((time.monotonic() - start) * 1000, 1)
