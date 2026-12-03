@@ -348,3 +348,19 @@ def test_wifi_malformed_optional_signal_preserves_other_fields(monkeypatch):
     assert "signal_dbm" not in result
     assert result["connection_source"] == "nmcli"
     assert result["tx_retry_discards"] == 11
+
+
+def test_wifi_carrier_only_without_optional_commands(monkeypatch, tmp_path):
+    interface = tmp_path / "wlp4s0"
+    interface.mkdir()
+    (interface / "carrier").write_text("1\n")
+    proc = tmp_path / "wireless"
+    proc.write_text(PROC)
+    monkeypatch.setattr(checks, "_SYS_NET", tmp_path)
+    monkeypatch.setattr(checks, "_PROC_WIRELESS", proc)
+    monkeypatch.setattr(checks, "_optional_output", lambda _: "")
+    result = checks.wifi_status()
+    assert result["available"]
+    assert result["connection_source"] == "carrier"
+    assert "could not be verified" in result["note"]
+    assert result["tx_retry_discards"] == 11
