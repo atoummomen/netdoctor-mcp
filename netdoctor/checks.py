@@ -224,4 +224,13 @@ async def dns_compare(domain="example.com", query_public=False):
         if all(addresses == sets[0] for addresses in sets):
             qualifier = "All resolvers" if len(sets) == len(results) else "Resolvers with IPv4 answers"
             notes.append(f"{qualifier} returned identical IPv4 address sets")
+        else:
+            # The most common answer set is the baseline; name the resolvers that differ from it.
+            baseline = max(sets, key=sets.count)
+            odd = [n for n, a in answers.items() if a != baseline]
+            kind = "no IP in common with" if all(answers[n].isdisjoint(baseline) for n in odd) else "partial overlap with"
+            notes.append(
+                f"IPv4 answers differ: {', '.join(odd)} have {kind} the other resolvers. "
+                "CDN and geo DNS often do this; split DNS or tampering also can."
+            )
     return {"domain": domain, "public_queried": True, "resolvers": results, "notes": notes}
