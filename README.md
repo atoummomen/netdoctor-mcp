@@ -36,3 +36,5 @@ For other stdio clients that use an `mcpServers` configuration, set the same abs
 ```json
 {"mcpServers": {"netdoctor": {"command": "/path/to/netdoctor-mcp/.venv/bin/python", "args": ["-m", "netdoctor.server"]}}}
 ```
+
+For a public DNS comparison, ask to compare `example.com.` and explicitly allow the public queries. The server refuses public queries for single-label names and private suffixes (`.local`, `.lan`, `.home`, `.corp`, `.internal`, `.home.arpa`, and similar), but cannot know every private domain, so keep `query_public` off for anything internal. When resolvers disagree, the result names the differing resolvers. Disagreement is often normal CDN or geo DNS. Public queries disclose the name to the named resolvers. UDP/53 responses are unauthenticated, and truncated responses are reported as errors. The server has no TCP fallback and checks IPv4 A records only. Wi-Fi inspection uses cached NetworkManager scan data and requests no rescan.
