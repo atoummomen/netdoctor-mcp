@@ -179,3 +179,10 @@ def looks_private(name):
     """Single-label or private-suffix names must not leave the machine."""
     labels = name.removesuffix(".").lower().split(".")
     return len(labels) < 2 or labels[-1] in _PRIVATE_TLDS
+
+
+async def dns_compare(domain="example.com", query_public=False):
+    if not valid_hostname(domain):
+        raise ValueError("Enter a DNS hostname such as example.com. IP literals are unsupported.")
+    results = {"system": await _system_lookup(domain)}
+    return {"domain": domain, "public_queried": False, "resolvers": results, "notes": []}
