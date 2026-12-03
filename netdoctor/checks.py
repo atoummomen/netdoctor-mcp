@@ -184,5 +184,15 @@ def looks_private(name):
 async def dns_compare(domain="example.com", query_public=False):
     if not valid_hostname(domain):
         raise ValueError("Enter a DNS hostname such as example.com. IP literals are unsupported.")
-    results = {"system": await _system_lookup(domain)}
-    return {"domain": domain, "public_queried": False, "resolvers": results, "notes": []}
+    jobs = {"system": _system_lookup(domain)}
+    if query_public:
+        absolute = domain if domain.endswith(".") else domain + "."
+        jobs.update({name: asyncio.to_thread(_query_a, ip, absolute) for name, ip in PUBLIC_DNS.items()})
+    results = dict(zip(jobs, await asyncio.gather(*jobs.values())))
+
+    notes = []
+    if not query_public:
+        notes.append("Public DNS queries skipped. Set query_public=true for a name you may share.")
+        return {"domain": domain, "public_queried": False, "resolvers": results, "notes": notes}
+
+    return {"domain": domain, "public_queried": True, "resolvers": results, "notes": notes}
