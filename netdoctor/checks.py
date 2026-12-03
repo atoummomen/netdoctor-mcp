@@ -276,3 +276,23 @@ def parse_iw(text):
         if match:
             result[key] = float(match[1]) if "bitrate" in key or key == "signal_dbm" else int(match[1])
     return result
+
+
+def split_nmcli(line):
+    """Split nmcli terse output on unescaped colons."""
+    fields, current = [], []
+    escaped = False
+    for char in line:
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == ":":
+            fields.append("".join(current))
+            current.clear()
+        else:
+            current.append(char)
+    if escaped:
+        current.append("\\")
+    return [*fields, "".join(current)]
