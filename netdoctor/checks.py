@@ -324,6 +324,7 @@ def _active_ap(iface):
 def wifi_status():
     proc = _read_text(_PROC_WIRELESS)
     interfaces = _wifi_interfaces(proc)
+    carrier_iface = None
     for iface in interfaces:
         link = _optional_output(["iw", "dev", iface, "link"])
         peer = re.search(r"^Connected to ((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b", link, re.IGNORECASE)
@@ -341,5 +342,14 @@ def wifi_status():
             if "tx_retries" not in result:
                 result["note"] = "TX retry count unavailable from iw for this connection"
             return result
+        if carrier_iface is None and _read_text(_SYS_NET / iface / "carrier").strip() == "1":
+            carrier_iface = iface
 
-    return {"available": False, "error": "no wireless interface found"}
+    if carrier_iface is not None:
+        return {
+            "available": True, "interface": carrier_iface, "connection_source": "carrier",
+            **parse_proc_wireless(proc, carrier_iface),
+            "note": "Carrier detected. Association and iw station metrics could not be verified.",
+        }
+    error = "no associated Wi-Fi interface found" if interfaces else "no wireless interface found"
+    return {"available": False, "error": error}
