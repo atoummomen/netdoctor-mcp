@@ -17,6 +17,10 @@ from netdoctor import checks
 PING = """4 packets transmitted, 4 received, 0% packet loss, time 603ms
 rtt min/avg/max/mdev = 1.1/2.2/3.3/0.4 ms"""
 LOSS = "4 packets transmitted, 0 received, 100% packet loss, time 3000ms"
+PROC = """Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
+ face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
+wlp4s0: 0000   70.  -36.  -256        0      0      0     11      2        0
+"""
 
 
 def test_parse_ping():
@@ -267,3 +271,12 @@ def test_dns_compare_checks_all_resolvers(monkeypatch, public_sets, expected):
     result = asyncio.run(checks.dns_compare("example.com", query_public=True))
     assert result["public_queried"]
     assert any(expected in note for note in result["notes"])
+
+
+def test_parse_proc_wireless():
+    assert checks.parse_proc_wireless(PROC, "wlp4s0") == {
+        "link_quality": 70.0, "signal_level_raw": -36.0, "tx_retry_discards": 11,
+    }
+    empty = PROC.partition("wlp4s0:")[0] + "wlp4s0: 0000 0 0 0 0 0 0 0 0 0\n"
+    assert checks.parse_proc_wireless(empty, "wlp4s0") == {}
+    assert checks.parse_proc_wireless(empty.replace("0000 0", "bad row"), "wlp4s0") == {}
