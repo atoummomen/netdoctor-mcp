@@ -2,6 +2,12 @@ import asyncio
 import json
 import subprocess
 
+import dns.exception
+import dns.flags
+import dns.message
+import dns.query
+import dns.rcode
+import dns.rrset
 import pytest
 
 from netdoctor import checks
@@ -108,3 +114,26 @@ def test_route_lookup_reports_command_failure(monkeypatch):
         lambda *args, **kwargs: subprocess.CompletedProcess(args, 2, "", "RTNETLINK answers: Network is unreachable"),
     )
     assert checks._route_to("1.1.1.1") == {"error": "RTNETLINK answers: Network is unreachable"}
+
+
+def test_dns_follows_cname_and_uses_only_matching_a_records(monkeypatch):
+    def reply(query, endpoint, *, port, timeout, ignore_unexpected, raise_on_truncation):
+        assert endpoint == "1.1.1.1"
+        assert port == 53
+        assert timeout == 3
+        assert not ignore_unexpected
+        assert raise_on_truncation
+        response = dns.message.make_response(query)
+        response.answer.extend([
+            dns.rrset.from_text("Example.COM.", 30, "IN", "CNAME", "alias.example.com."),
+            dns.rrset.from_text("alias.example.com.", 30, "IN", "CNAME", "target.example.com."),
+            dns.rrset.from_text("target.example.com.", 30, "IN", "A", "192.0.2.2", "192.0.2.1"),
+            dns.rrset.from_text("other.example.com.", 30, "IN", "A", "192.0.2.3"),
+        ])
+        return dns.message.from_wire(response.to_wire())
+
+    monkeypatch.setattr(dns.query, "udp", reply)
+    result = checks._query_a("1.1.1.1", "example.com.")
+    assert result["ips"] == ["192.0.2.1", "192.0.2.2"]
+    assert result["rcode"] == dns.rcode.NOERROR
+    assert result["ms"] >= 0
