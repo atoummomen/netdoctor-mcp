@@ -1,5 +1,6 @@
 """Read-only Linux network checks."""
 
+import json
 import os
 import subprocess
 
@@ -20,3 +21,9 @@ def _optional_output(args):
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout if result.returncode == 0 else ""
+
+
+def _route_to(ip):
+    result = _command(["ip", "-j", "-4", "route", "get", ip, "ipproto", "icmp"])
+    route = json.loads(result.stdout)[0]
+    return {"interface": route["dev"], "gateway": route.get("gateway")}
