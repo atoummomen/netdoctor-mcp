@@ -9,6 +9,7 @@ import secrets
 import subprocess
 import time
 
+import dns.exception
 import dns.message
 import dns.query
 import dns.rcode
@@ -107,11 +108,22 @@ def _elapsed_ms(start):
 def _query_a(server, name, timeout=3):
     query = dns.message.make_query(name, "A", id=secrets.randbits(16))
     start = time.monotonic()
-    response = dns.query.udp(query, server, port=53, timeout=timeout, ignore_unexpected=False)
-    # Even error responses must echo the question to count as this lookup.
-    if response.question != query.question:
-        return {"error": "DNS reply does not match the question"}
-    rcode = response.rcode()
-    answer = response.resolve_chaining().answer
+    try:
+        response = dns.query.udp(
+            query, server, port=53, timeout=timeout, ignore_unexpected=False,
+        )
+        # Even error responses must echo the question to count as this lookup.
+        if response.question != query.question:
+            return {"error": "DNS reply does not match the question"}
+        rcode = response.rcode()
+        answer = response.resolve_chaining().answer
+    except dns.exception.Timeout:
+        return {"error": "DNS query timed out"}
+    except dns.query.UnexpectedSource:
+        return {"error": "DNS reply came from an unexpected address or port"}
+    except dns.exception.DNSException:
+        return {"error": "invalid DNS reply"}
+    except OSError as exc:
+        return {"error": str(exc)}
     ips = sorted({record.address for record in answer}) if answer and rcode == dns.rcode.NOERROR else []
     return {"ips": ips, "rcode": rcode, "ms": _elapsed_ms(start)}
