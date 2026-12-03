@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import subprocess
 import time
 
@@ -132,3 +133,9 @@ def _query_a(server, name, timeout=3):
         return {"error": str(exc)}
     ips = sorted({record.address for record in answer}) if answer and rcode == dns.rcode.NOERROR else []
     return {"ips": ips, "rcode": rcode, "ms": _elapsed_ms(start)}
+
+
+def _system_resolve(name):
+    start = time.monotonic()
+    infos = socket.getaddrinfo(name, None, socket.AF_INET)
+    return {"ips": sorted({i[4][0] for i in infos}), "status": "resolved", "ms": _elapsed_ms(start)}
