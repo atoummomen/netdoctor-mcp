@@ -152,3 +152,15 @@ def test_dns_udp_errors_are_not_empty_answers(monkeypatch, exc, message):
     result = checks._query_a("1.1.1.1", "example.com.")
     assert message in result["error"]
     assert "ips" not in result
+
+
+def test_dns_reports_truncation_in_a_matching_response(monkeypatch):
+    def udp(query, *args, **kwargs):
+        response = dns.message.make_response(query)
+        response.flags |= dns.flags.TC
+        return dns.message.from_wire(response.to_wire(), raise_on_truncation=True)
+
+    monkeypatch.setattr(dns.query, "udp", udp)
+    assert checks._query_a("1.1.1.1", "example.com.") == {
+        "error": "truncated DNS reply (TCP fallback unavailable)",
+    }
