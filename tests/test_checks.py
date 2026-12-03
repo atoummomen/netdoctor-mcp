@@ -137,3 +137,18 @@ def test_dns_follows_cname_and_uses_only_matching_a_records(monkeypatch):
     assert result["ips"] == ["192.0.2.1", "192.0.2.2"]
     assert result["rcode"] == dns.rcode.NOERROR
     assert result["ms"] >= 0
+
+
+@pytest.mark.parametrize(("exc", "message"), [
+    (dns.exception.FormError, "invalid DNS reply"),
+    (dns.query.UnexpectedSource, "unexpected address or port"),
+    (dns.exception.Timeout, "DNS query timed out"),
+])
+def test_dns_udp_errors_are_not_empty_answers(monkeypatch, exc, message):
+    def udp(*args, **kwargs):
+        raise exc
+
+    monkeypatch.setattr(dns.query, "udp", udp)
+    result = checks._query_a("1.1.1.1", "example.com.")
+    assert message in result["error"]
+    assert "ips" not in result
