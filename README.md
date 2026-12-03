@@ -22,3 +22,11 @@ python3 -m venv .venv
 ```
 
 The project uses the MCP SDK 2.x and dnspython.
+
+## Use
+
+Claude Code can launch the server with this command.
+
+```bash
+claude mcp add netdoctor -- /path/to/netdoctor-mcp/.venv/bin/python -m netdoctor.server
+```
