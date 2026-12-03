@@ -1,0 +1,4 @@
+[project]
+name = "netdoctor-mcp"
+version = "0.1.0"
+description = "Lightweight read-only Linux network diagnostics MCP server"
