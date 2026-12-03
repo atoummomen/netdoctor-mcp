@@ -57,3 +57,14 @@ def parse_ping(text):
         "rtt_avg_ms": float(rtt.group(2)) if rtt else None,
         "rtt_max_ms": float(rtt.group(3)) if rtt else None,
     }
+
+
+def _ping_one(label, ip, count, interface=None):
+    result = {"target": label, "ip": ip}
+    args = ["ping", "-4", "-n", "-c", str(count), "-W", "2", "-i", "0.2"]
+    if interface:
+        args += ["-I", interface]
+        result["interface"] = interface
+    proc = _command([*args, ip], timeout=count * 3 + 5)
+
+    return {**result, **parse_ping(proc.stdout)}
