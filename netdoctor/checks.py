@@ -315,7 +315,7 @@ def _active_ap(iface):
             continue
         _, ssid, rate, signal, channel = fields
         result = {"ssid": ssid, "ap_max_rate": rate, "channel": channel}
-        if signal.isdecimal():
+        if signal.isascii() and signal.isdecimal() and len(signal) <= 3 and int(signal) <= 100:
             result["signal_pct"] = int(signal)
         return result
     return {}
