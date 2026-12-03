@@ -261,3 +261,16 @@ def parse_proc_wireless(text, iface):
             return {"tx_retry_discards": retries} if retries else {}
         return {"link_quality": quality, "signal_level_raw": level, "tx_retry_discards": retries}
     return {}
+
+
+def parse_iw(text):
+    result = {}
+    for key, pattern in (
+        ("signal_dbm", r"^\s*signal:[ \t]+(-?\d+)[ \t]+(?:\[[^\n\]]*\][ \t]+)?dBm\b"),
+        ("tx_bitrate", r"^\s*tx bitrate:\s+(\d+(?:\.\d+)?) MBit/s"),
+        ("rx_bitrate", r"^\s*rx bitrate:\s+(\d+(?:\.\d+)?) MBit/s"),
+    ):
+        match = re.search(pattern, text, re.MULTILINE)
+        if match:
+            result[key] = float(match[1]) if "bitrate" in key or key == "signal_dbm" else int(match[1])
+    return result
