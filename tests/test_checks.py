@@ -364,3 +364,12 @@ def test_wifi_carrier_only_without_optional_commands(monkeypatch, tmp_path):
     assert result["connection_source"] == "carrier"
     assert "could not be verified" in result["note"]
     assert result["tx_retry_discards"] == 11
+
+
+def test_wifi_status_runs_off_event_loop(monkeypatch):
+    import threading
+    from netdoctor import server
+    seen = []
+    monkeypatch.setattr(checks, "wifi_status", lambda: seen.append(threading.current_thread()) or {"available": False})
+    asyncio.run(server.wifi_status())
+    assert seen and seen[0] is not threading.main_thread()
