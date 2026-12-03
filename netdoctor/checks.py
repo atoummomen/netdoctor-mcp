@@ -184,6 +184,8 @@ def looks_private(name):
 async def dns_compare(domain="example.com", query_public=False):
     if not valid_hostname(domain):
         raise ValueError("Enter a DNS hostname such as example.com. IP literals are unsupported.")
+    if query_public and looks_private(domain):
+        raise ValueError("This looks like a private or local name. Public queries are refused; use query_public=false.")
     jobs = {"system": _system_lookup(domain)}
     if query_public:
         absolute = domain if domain.endswith(".") else domain + "."
