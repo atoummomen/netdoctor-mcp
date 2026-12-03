@@ -47,3 +47,7 @@ For a public DNS comparison, ask to compare `example.com.` and explicitly allow 
 ```
 
 The test suite uses fixtures for network-facing commands and lookups, including the MCP stdio round trip. For a live smoke test, call `ping_hosts`, `dns_compare` with `{"domain":"example.com.","query_public":true}`, and `wifi_status` through your MCP client.
+
+## Wi-Fi counters
+
+With `iw` installed (`sudo apt install iw`), `wifi_status` reports `signal_dbm`, `tx_bitrate`, `rx_bitrate`, `tx_retries` and `tx_failed`. `tx_retries` and `tx_failed` are cumulative since association, so compare them with traffic volume or read them twice. The tools run in worker threads, so a slow command does not block other MCP requests.
