@@ -24,6 +24,11 @@ def _optional_output(args):
 
 
 def _route_to(ip):
-    result = _command(["ip", "-j", "-4", "route", "get", ip, "ipproto", "icmp"])
+    try:
+        result = _command(["ip", "-j", "-4", "route", "get", ip, "ipproto", "icmp"])
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"error": f"route lookup could not run: {type(exc).__name__}"}
+    if result.returncode != 0:
+        return {"error": (result.stderr.strip() or "route lookup failed")[:200]}
     route = json.loads(result.stdout)[0]
     return {"interface": route["dev"], "gateway": route.get("gateway")}
