@@ -326,9 +326,15 @@ def wifi_status():
     for iface in _wifi_interfaces(proc):
         link = _optional_output(["iw", "dev", iface, "link"])
         peer = re.search(r"^Connected to ((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b", link, re.IGNORECASE)
+        if link.startswith("Not connected."):
+            continue
         if peer:
             result = {"available": True, "interface": iface, "connection_source": "iw"}
             result.update(parse_proc_wireless(proc, iface))
             result.update(parse_iw(link))
+            station = _optional_output(["iw", "dev", iface, "station", "get", peer[1]])
+            result.update(parse_iw(station))
+            if "tx_retries" not in result:
+                result["note"] = "TX retry count unavailable from iw for this connection"
             return result
     return {"available": False, "error": "no wireless interface found"}
