@@ -7,3 +7,12 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Credentials and secrets
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*
+.netrc
