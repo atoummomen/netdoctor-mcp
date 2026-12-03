@@ -191,6 +191,12 @@ async def dns_compare(domain="example.com", query_public=False):
     results = dict(zip(jobs, await asyncio.gather(*jobs.values())))
 
     notes = []
+    system = results["system"]
+    if "error" in system:
+        notes.append(f"system name lookup failed: {system['error']}")
+    elif not system["ips"]:
+        notes.append("system name lookup returned no IPv4 addresses")
+
     if not query_public:
         notes.append("Public DNS queries skipped. Set query_public=true for a name you may share.")
         return {"domain": domain, "public_queried": False, "resolvers": results, "notes": notes}
