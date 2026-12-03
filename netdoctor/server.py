@@ -1,3 +1,5 @@
+import asyncio
+
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -24,3 +26,9 @@ async def dns_compare(domain: str = "example.com", query_public: bool = False) -
         return await checks.dns_compare(domain, query_public)
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
+async def wifi_status() -> dict:
+    """Report Wi-Fi association, signal, client bitrate, and retry metrics when available."""
+    return await asyncio.to_thread(checks.wifi_status)
