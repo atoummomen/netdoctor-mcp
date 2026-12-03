@@ -67,4 +67,7 @@ def _ping_one(label, ip, count, interface=None):
         result["interface"] = interface
     proc = _command([*args, ip], timeout=count * 3 + 5)
 
-    return {**result, **parse_ping(proc.stdout)}
+    stats = parse_ping(proc.stdout)
+    if proc.returncode not in (0, 1) or stats["loss_pct"] is None:
+        return {**result, "error": (proc.stderr.strip() or "ping failed")[:200]}
+    return {**result, **stats}
