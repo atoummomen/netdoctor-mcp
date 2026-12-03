@@ -203,4 +203,15 @@ async def dns_compare(domain="example.com", query_public=False):
         notes.append("Public DNS queries skipped. Set query_public=true for a name you may share.")
         return {"domain": domain, "public_queried": False, "resolvers": results, "notes": notes}
 
+    if not domain.endswith("."):
+        notes.append("The OS may apply search domains. Public resolvers were queried for the absolute name.")
+    for name, result in results.items():
+        if name == "system":
+            continue
+        if "error" in result:
+            notes.append(f"{name} failed: {result['error']}")
+        elif result["rcode"] != dns.rcode.NOERROR:
+            notes.append(f"{name} returned {dns.rcode.to_text(result['rcode'])}")
+        elif not result["ips"]:
+            notes.append(f"{name} returned NOERROR with no A records")
     return {"domain": domain, "public_queried": True, "resolvers": results, "notes": notes}
