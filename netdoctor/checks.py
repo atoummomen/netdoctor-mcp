@@ -17,6 +17,10 @@ import dns.rcode
 
 
 PUBLIC_DNS = {"cloudflare": "1.1.1.1", "google": "8.8.8.8", "quad9": "9.9.9.9"}
+_HOST_RE = re.compile(
+    r"(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
+    r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+)
 
 
 def _command(args, timeout=15):
@@ -146,3 +150,7 @@ def _system_resolve(name):
     except OSError as exc:
         return {"error": str(exc)}
     return {"ips": sorted({i[4][0] for i in infos}), "status": "resolved", "ms": _elapsed_ms(start)}
+
+
+def valid_hostname(name):
+    return bool(_HOST_RE.fullmatch(name.removesuffix(".")))
