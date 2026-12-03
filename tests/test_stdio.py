@@ -39,4 +39,10 @@ def test_stdio_roundtrip():
                     assert not result.is_error, result.content
                     return json.loads(result.content[0].text)
 
+                ping = await call("ping_hosts", {"count": 99})
+                assert ping["gateway_found"]
+                assert len(ping["results"]) == 4
+                assert all(entry["sent"] == 10 and entry["loss_pct"] == 0 for entry in ping["results"])
+                assert ping["results"][1]["route"] == {"interface": "eth0", "gateway": "192.0.2.1"}
+
     anyio.run(go)
