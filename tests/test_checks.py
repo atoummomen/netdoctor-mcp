@@ -202,3 +202,14 @@ def test_dns_public_queries_require_opt_in(monkeypatch, domain):
     assert not result["public_queried"]
     assert list(result["resolvers"]) == ["system"]
     assert any("Public DNS queries skipped" in note for note in result["notes"])
+
+
+@pytest.mark.parametrize("name", ["printer", "nas.local", "router.home.", "host.corp", "x.home.arpa", "localhost", "a.lan"])
+def test_private_names_never_go_to_public_resolvers(monkeypatch, name):
+    called = []
+    monkeypatch.setattr(checks, "_query_a", lambda *a, **k: called.append(a) or {})
+    monkeypatch.setattr(checks, "_system_resolve", lambda n: {"ips": [], "status": "unresolved"})
+    with pytest.raises(ValueError, match="private"):
+        asyncio.run(checks.dns_compare(name, query_public=True))
+    assert not called
+    assert not asyncio.run(checks.dns_compare(name))["public_queried"]  # system-only is still allowed
