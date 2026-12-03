@@ -71,3 +71,10 @@ def test_ping_counts_and_per_destination_routes(monkeypatch, count, expected):
     public_routes = {entry["ip"]: entry["route"] for entry in result["results"] if entry["target"] == "public"}
     assert public_routes["1.1.1.1"] == {"interface": "eth0", "gateway": "192.0.2.1"}
     assert public_routes["9.9.9.9"] == {"interface": "tun0", "gateway": None}
+
+
+def test_same_gateway_on_same_interface_is_pinged_once(monkeypatch):
+    monkeypatch.setattr(checks, "_route_to", lambda ip: {"gateway": "192.0.2.1", "interface": "eth0"})
+    monkeypatch.setattr(checks, "_ping_one", lambda label, ip, count, dev: {"target": label, "ip": ip})
+    result = asyncio.run(checks.ping_hosts())
+    assert [entry["ip"] for entry in result["results"] if entry["target"] == "gateway"] == ["192.0.2.1"]
