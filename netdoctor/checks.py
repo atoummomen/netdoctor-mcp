@@ -5,6 +5,7 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import subprocess
 import time
 
@@ -104,7 +105,7 @@ def _elapsed_ms(start):
 
 
 def _query_a(server, name, timeout=3):
-    query = dns.message.make_query(name, "A")
+    query = dns.message.make_query(name, "A", id=secrets.randbits(16))
     start = time.monotonic()
     response = dns.query.udp(query, server, port=53, timeout=timeout)
     rcode = response.rcode()
