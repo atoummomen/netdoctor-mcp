@@ -176,3 +176,7 @@ def test_bad_hostnames(bad):
 
 def test_system_timeout():
     assert "timed out" in asyncio.run(checks._system_lookup("example.com", timeout=0))["error"]
+
+
+def test_public_names_not_flagged_private():
+    assert not any(checks.looks_private(n) for n in ["example.com", "github.com.", "a.b.co.uk"])
