@@ -4,6 +4,7 @@ import asyncio
 import ipaddress
 import json
 import os
+from pathlib import Path
 import re
 import secrets
 import socket
@@ -21,6 +22,8 @@ _HOST_RE = re.compile(
     r"(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
     r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
 )
+_SYS_NET = Path("/sys/class/net")
+_PROC_WIRELESS = Path("/proc/net/wireless")
 
 
 def _command(args, timeout=15):
@@ -234,3 +237,27 @@ async def dns_compare(domain="example.com", query_public=False):
                 "CDN and geo DNS often do this; split DNS or tampering also can."
             )
     return {"domain": domain, "public_queried": True, "resolvers": results, "notes": notes}
+
+
+def _read_text(path):
+    try:
+        return path.read_text()
+    except OSError:
+        return ""
+
+
+def parse_proc_wireless(text, iface):
+    for line in text.splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        if name.strip() != iface:
+            continue
+        fields = rest.split()
+        try:
+            quality, level, noise = (float(value.rstrip(".")) for value in fields[1:4])
+            retries = int(fields[7])
+        except (IndexError, ValueError):
+            return {}
+        if quality == level == noise == 0:
+            return {"tx_retry_discards": retries} if retries else {}
+        return {"link_quality": quality, "signal_level_raw": level, "tx_retry_discards": retries}
+    return {}
