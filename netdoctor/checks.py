@@ -169,3 +169,13 @@ async def _system_lookup(name, timeout=6):
         return await asyncio.wait_for(asyncio.to_thread(_system_resolve, name), timeout)
     except asyncio.TimeoutError:
         return {"error": "system name lookup timed out"}
+
+
+_PRIVATE_TLDS = {"local", "localhost", "lan", "home", "internal", "intranet", "corp", "private",
+                 "localdomain", "arpa", "test", "invalid"}
+
+
+def looks_private(name):
+    """Single-label or private-suffix names must not leave the machine."""
+    labels = name.removesuffix(".").lower().split(".")
+    return len(labels) < 2 or labels[-1] in _PRIVATE_TLDS
