@@ -1,5 +1,6 @@
 import asyncio
 import json
+import socket
 import subprocess
 
 import dns.exception
@@ -213,3 +214,24 @@ def test_private_names_never_go_to_public_resolvers(monkeypatch, name):
         asyncio.run(checks.dns_compare(name, query_public=True))
     assert not called
     assert not asyncio.run(checks.dns_compare(name))["public_queried"]  # system-only is still allowed
+
+
+def test_dns_distinguishes_negative_lookup_from_failures(monkeypatch):
+    def system(*args):
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    answers = {
+        "1.1.1.1": {"ips": [], "rcode": dns.rcode.NXDOMAIN},
+        "8.8.8.8": {"ips": [], "rcode": dns.rcode.NOERROR},
+        "9.9.9.9": {"error": "DNS query timed out"},
+    }
+    monkeypatch.setattr(socket, "getaddrinfo", system)
+    monkeypatch.setattr(checks, "_query_a", lambda endpoint, _: answers[endpoint])
+    result = asyncio.run(checks.dns_compare("example.com.", query_public=True))
+    assert result["resolvers"]["system"]["status"] == "unresolved"
+    assert result["notes"] == [
+        "system name lookup returned no IPv4 addresses",
+        "cloudflare returned NXDOMAIN",
+        "google returned NOERROR with no A records",
+        "quad9 failed: DNS query timed out",
+    ]
