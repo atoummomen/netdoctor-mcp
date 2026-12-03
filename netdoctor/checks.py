@@ -1,5 +1,6 @@
 """Read-only Linux network checks."""
 
+import ipaddress
 import json
 import os
 import subprocess
@@ -30,5 +31,14 @@ def _route_to(ip):
         return {"error": f"route lookup could not run: {type(exc).__name__}"}
     if result.returncode != 0:
         return {"error": (result.stderr.strip() or "route lookup failed")[:200]}
-    route = json.loads(result.stdout)[0]
-    return {"interface": route["dev"], "gateway": route.get("gateway")}
+    try:
+        route = json.loads(result.stdout)[0]
+        interface = route["dev"]
+        gateway = route.get("gateway")
+        if not isinstance(interface, str) or not interface:
+            raise ValueError
+        if gateway is not None:
+            gateway = str(ipaddress.IPv4Address(gateway))
+    except (IndexError, KeyError, TypeError, ValueError):
+        return {"error": "unexpected route lookup output"}
+    return {"interface": interface, "gateway": gateway}
