@@ -1,4 +1,10 @@
 """Read-only Linux network checks."""
 
+import subprocess
+
 
 PUBLIC_DNS = {"cloudflare": "1.1.1.1", "google": "8.8.8.8", "quad9": "9.9.9.9"}
+
+
+def _command(args, timeout=15):
+    return subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout)
