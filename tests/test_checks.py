@@ -1,4 +1,8 @@
+import asyncio
+import json
 import subprocess
+
+import pytest
 
 from netdoctor import checks
 
@@ -40,3 +44,30 @@ def test_ping_missing_binary(monkeypatch):
     result = checks._ping_one("public", "1.1.1.1", 1)
     assert "FileNotFoundError" in result["error"]
     assert "loss_pct" not in result
+
+
+@pytest.mark.parametrize(("count", "expected"), [(-1, "1"), (99, "10")])
+def test_ping_counts_and_per_destination_routes(monkeypatch, count, expected):
+    calls = []
+
+    def command(args, **kwargs):
+        if args[0] == "ip":
+            assert args[:5] == ["ip", "-j", "-4", "route", "get"]
+            assert args[-2:] == ["ipproto", "icmp"]
+            if args[5] == "9.9.9.9":
+                return subprocess.CompletedProcess(args, 0, '[{"dev":"tun0"}]', "")
+            interface = "eth0" if args[5] == "1.1.1.1" else "eth1"
+            route = {"dev": interface, "gateway": "192.0.2.1"}
+            return subprocess.CompletedProcess(args, 0, json.dumps([route]), "")
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, PING, "")
+
+    monkeypatch.setattr(checks, "_command", command)
+    result = asyncio.run(checks.ping_hosts(count))
+    assert result["gateway_found"]
+    assert len(calls) == 5
+    assert all(args[args.index("-c") + 1] == expected for args in calls)
+    assert {args[args.index("-I") + 1] for args in calls if "-I" in args} == {"eth0", "eth1"}
+    public_routes = {entry["ip"]: entry["route"] for entry in result["results"] if entry["target"] == "public"}
+    assert public_routes["1.1.1.1"] == {"interface": "eth0", "gateway": "192.0.2.1"}
+    assert public_routes["9.9.9.9"] == {"interface": "tun0", "gateway": None}
