@@ -92,3 +92,19 @@ def test_ping_routes_fail_without_suppressing_public_probes(monkeypatch):
     assert len(result["results"]) == 3
     assert all("FileNotFoundError" in entry["route"]["error"] for entry in result["results"])
     assert all(entry["loss_pct"] == 0 for entry in result["results"])
+
+
+@pytest.mark.parametrize("stdout", [
+    "[]", "not json", '[{"dev": ""}]', '[{"dev": "eth0", "gateway": "not-an-ip"}]',
+])
+def test_route_lookup_rejects_malformed_output(monkeypatch, stdout):
+    monkeypatch.setattr(checks, "_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, stdout, ""))
+    assert checks._route_to("1.1.1.1") == {"error": "unexpected route lookup output"}
+
+
+def test_route_lookup_reports_command_failure(monkeypatch):
+    monkeypatch.setattr(
+        checks, "_command",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args, 2, "", "RTNETLINK answers: Network is unreachable"),
+    )
+    assert checks._route_to("1.1.1.1") == {"error": "RTNETLINK answers: Network is unreachable"}
