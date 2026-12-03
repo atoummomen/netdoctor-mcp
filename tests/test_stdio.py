@@ -54,4 +54,7 @@ def test_stdio_roundtrip():
                 assert not private["public_queried"]
                 assert set(private["resolvers"]) == {"system"}
 
+                wifi = await call("wifi_status", {})
+                assert wifi == {"available": False, "error": "no wireless interface found"}
+
     anyio.run(go)
