@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import os
+import re
 import subprocess
 
 
@@ -42,3 +43,14 @@ def _route_to(ip):
     except (IndexError, KeyError, TypeError, ValueError):
         return {"error": "unexpected route lookup output"}
     return {"interface": interface, "gateway": gateway}
+
+
+def parse_ping(text):
+    loss = re.search(r"([\d.]+)% packet loss", text)
+    rtt = re.search(r"= ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms", text)
+    return {
+        "loss_pct": float(loss.group(1)) if loss else None,
+        "rtt_min_ms": float(rtt.group(1)) if rtt else None,
+        "rtt_avg_ms": float(rtt.group(2)) if rtt else None,
+        "rtt_max_ms": float(rtt.group(3)) if rtt else None,
+    }
