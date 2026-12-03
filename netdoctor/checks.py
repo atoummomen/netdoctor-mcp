@@ -319,3 +319,16 @@ def _active_ap(iface):
             result["signal_pct"] = int(signal)
         return result
     return {}
+
+
+def wifi_status():
+    proc = _read_text(_PROC_WIRELESS)
+    for iface in _wifi_interfaces(proc):
+        link = _optional_output(["iw", "dev", iface, "link"])
+        peer = re.search(r"^Connected to ((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b", link, re.IGNORECASE)
+        if peer:
+            result = {"available": True, "interface": iface, "connection_source": "iw"}
+            result.update(parse_proc_wireless(proc, iface))
+            result.update(parse_iw(link))
+            return result
+    return {"available": False, "error": "no wireless interface found"}
