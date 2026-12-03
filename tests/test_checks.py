@@ -164,3 +164,11 @@ def test_dns_reports_truncation_in_a_matching_response(monkeypatch):
     assert checks._query_a("1.1.1.1", "example.com.") == {
         "error": "truncated DNS reply (TCP fallback unavailable)",
     }
+
+
+@pytest.mark.parametrize("bad", [
+    "x;cmd", "-x.com", "1.2.3.4", "0x7f000001", "0x7f.0.0.1",
+    "::1", "a b.com", "", "x" * 300, "example.com\n",
+])
+def test_bad_hostnames(bad):
+    assert not checks.valid_hostname(bad)
