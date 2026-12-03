@@ -180,3 +180,8 @@ def test_system_timeout():
 
 def test_public_names_not_flagged_private():
     assert not any(checks.looks_private(n) for n in ["example.com", "github.com.", "a.b.co.uk"])
+
+
+def test_dns_rejects_bad_domain():
+    with pytest.raises(ValueError, match="Enter a DNS hostname"):
+        asyncio.run(checks.dns_compare("bad domain"))
