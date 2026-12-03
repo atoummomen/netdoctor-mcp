@@ -79,7 +79,14 @@ def _ping_one(label, ip, count, interface=None):
 
 async def ping_hosts(count=4):
     count = max(1, min(int(count), 10))
-    results = await asyncio.gather(
-        *(asyncio.to_thread(_ping_one, "public", ip, count) for ip in PUBLIC_DNS.values())
+    public_ips = list(PUBLIC_DNS.values())
+    routes = await asyncio.gather(*(asyncio.to_thread(_route_to, ip) for ip in public_ips))
+    gateways = dict.fromkeys(
+        (route["gateway"], route["interface"]) for route in routes if route.get("gateway")
     )
-    return {"gateway_found": False, "results": results}
+    targets = [("gateway", ip, interface) for ip, interface in gateways]
+    targets += [("public", ip, None) for ip in public_ips]
+    results = await asyncio.gather(
+        *(asyncio.to_thread(_ping_one, label, ip, count, dev) for label, ip, dev in targets)
+    )
+    return {"gateway_found": bool(gateways), "results": results}
