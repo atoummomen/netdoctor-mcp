@@ -13,3 +13,12 @@ Read-only Linux network diagnostics over MCP stdio. The server runs as your user
 ## Install
 
 Requires Python 3.10+, iputils `ping`, and iproute2 `ip` with JSON route lookup and protocol selection. The launching environment must allow ICMP sockets through unprivileged ping permissions or the permissions supplied by its `ping` binary. A container or sandbox can block those sockets. Install `iw` for station metrics and `nmcli` for NetworkManager's AP details.
+
+Run from the repository root of your local checkout.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e .
+```
+
+The project uses the MCP SDK 2.x and dnspython.
