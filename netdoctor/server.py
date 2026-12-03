@@ -32,3 +32,11 @@ async def dns_compare(domain: str = "example.com", query_public: bool = False) -
 async def wifi_status() -> dict:
     """Report Wi-Fi association, signal, client bitrate, and retry metrics when available."""
     return await asyncio.to_thread(checks.wifi_status)
+
+
+def main():
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()
