@@ -205,13 +205,23 @@ async def dns_compare(domain="example.com", query_public=False):
 
     if not domain.endswith("."):
         notes.append("The OS may apply search domains. Public resolvers were queried for the absolute name.")
+    answers = {}
     for name, result in results.items():
-        if name == "system":
-            continue
-        if "error" in result:
-            notes.append(f"{name} failed: {result['error']}")
-        elif result["rcode"] != dns.rcode.NOERROR:
-            notes.append(f"{name} returned {dns.rcode.to_text(result['rcode'])}")
-        elif not result["ips"]:
-            notes.append(f"{name} returned NOERROR with no A records")
+        if name != "system":
+            if "error" in result:
+                notes.append(f"{name} failed: {result['error']}")
+                continue
+            if result["rcode"] != dns.rcode.NOERROR:
+                notes.append(f"{name} returned {dns.rcode.to_text(result['rcode'])}")
+                continue
+            if not result["ips"]:
+                notes.append(f"{name} returned NOERROR with no A records")
+        if result.get("ips"):
+            answers[name] = set(result["ips"])
+
+    if len(answers) > 1:
+        sets = list(answers.values())
+        if all(addresses == sets[0] for addresses in sets):
+            qualifier = "All resolvers" if len(sets) == len(results) else "Resolvers with IPv4 answers"
+            notes.append(f"{qualifier} returned identical IPv4 address sets")
     return {"domain": domain, "public_queried": True, "resolvers": results, "notes": notes}
