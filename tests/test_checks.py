@@ -21,6 +21,12 @@ PROC = """Inter-| sta-|   Quality        |   Discarded packets               | M
  face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
 wlp4s0: 0000   70.  -36.  -256        0      0      0     11      2        0
 """
+IW = """signal: -40 [-42, -43] dBm
+tx bitrate: 866.7 MBit/s
+rx bitrate: 780.0 MBit/s
+tx retries: 12
+tx failed: 1
+"""
 
 
 def test_parse_ping():
@@ -280,3 +286,10 @@ def test_parse_proc_wireless():
     empty = PROC.partition("wlp4s0:")[0] + "wlp4s0: 0000 0 0 0 0 0 0 0 0 0\n"
     assert checks.parse_proc_wireless(empty, "wlp4s0") == {}
     assert checks.parse_proc_wireless(empty.replace("0000 0", "bad row"), "wlp4s0") == {}
+
+
+def test_parse_iw():
+    result = checks.parse_iw(IW)
+    assert result["tx_retries"] == 12
+    assert result["tx_bitrate"] == 866.7
+    assert result["signal_dbm"] == -40
