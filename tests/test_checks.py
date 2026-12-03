@@ -293,3 +293,9 @@ def test_parse_iw():
     assert result["tx_retries"] == 12
     assert result["tx_bitrate"] == 866.7
     assert result["signal_dbm"] == -40
+
+
+def test_parse_iw_link_and_station_counters():
+    link = "Connected to e0:1f:ed:56:e4:49 (on wlp4s0)\n\tsignal: -37 dBm\n\trx bitrate: 866.7 MBit/s VHT-MCS 9\n\ttx bitrate: 780.0 MBit/s VHT-MCS 9\n"
+    result = checks.parse_iw(link + "\ttx retries:\t304309\n\ttx failed:\t12\n")
+    assert result == {"signal_dbm": -37.0, "rx_bitrate": 866.7, "tx_bitrate": 780.0, "tx_retries": 304309, "tx_failed": 12}
